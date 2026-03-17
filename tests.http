@@ -1,0 +1,18 @@
+### Variáveis de ambiente
+
+@base_url = http://127.0.0.1:8000
+
+### Teste de conexão com a API
+
+GET {{base_url}}/ HTTP/1.1
+Accept: application/json
+
+### Criação de uma série
+POST {{base_url}}/ HTTP/1.1
+Content-Type: application/json
+
+{
+    "nota_passageiro": 4.5,
+    "nota_motorista": 5.0,
+    "datahora_avaliacao": "2024-06-01T12:00:00"
+}
