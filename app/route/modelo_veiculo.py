@@ -1,46 +1,57 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.model.classe_veiculo import ModeloVeiculoModel
+from app.model.modelo_veiculo import ModeloVeiculoModel
 from app.schema.modelo_veiculo import ModeloVeiculoSchema
 
 modelo_veiculo = APIRouter()
 
 @modelo_veiculo.post("/")
-async def criar_modelo_veiculo(dados: ModeloVeiculoSchema, db: Session = Depends(get_db)):
-    novo_modelo_veiculo = ModeloVeiculoModel(**dados.model_dump())
-    db.add(novo_modelo_veiculo)
+async def criar_modelo_veiculo(dados: ModeloVeiculoSchema, db:
+                                Session = Depends(get_db)):
+    novo_modelo = ModeloVeiculoModel(**dados.model_dump())
+    db.add(novo_modelo)
     db.commit()
-    db.refresh(novo_modelo_veiculo)
-    return novo_modelo_veiculo
+    db.refresh(novo_modelo)
+    return novo_modelo
 
-@modelo_veiculo.get('/modelos_veiculos')
-async def listar_modelos_veiculos(db: Session = Depends(get_db)):
-    return db.query(ModeloVeiculoModel).all()
+@modelo_veiculo.get("/modelos")
+async def listar_modelos(db: Session = Depends(get_db)):
+    modelos = db.query(ModeloVeiculoModel).all()
+    return modelos
 
-@modelo_veiculo.delete('/delete/{id}')
-async def deletar_modelo_veiculo(id: int, db: Session = Depends(get_db)):
-   id = db.query(ModeloVeiculoModel).filter(ModeloVeiculoModel.id_modelo_veiculo == id).first()
-   if not id:
-       raise HTTPException(
-            status_code = status.HTTP_404_NOT_FOUND, 
-            detail = f"Modelo de veículo com ID {id} não encontrado"
-            )
-   
-   db.delete(id)
-   db.commit()
-   return('Pronto, id deletado')
+@modelo_veiculo.delete("/delete/{id}")
+async def deletar_modelo(id: int, db: Session = Depends(get_db)):
+    modelo = db.query(ModeloVeiculoModel).filter(ModeloVeiculoModel
+                                                .id_modelo_veiculo 
+                                                == id).first()
 
-@modelo_veiculo.put("/update/{id}")
-async def atualizar_modelo_veiculo(id: int, dados: ModeloVeiculoSchema, db: Session = Depends(get_db)):
-    modelo_veiculo = db.query(ModeloVeiculoModel).filter(ModeloVeiculoModel.id_modelo_veiculo == id).first()
-    if not modelo_veiculo:
+    if not modelo:
         raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND, 
-            detail = f"Modelo de veículo com ID {id} não encontrado"
+            detail = f"MModelo de veículo com ID {id} não encontrado"
+            )
+    
+    db.delete(modelo)
+    db.commit()
+    return('Pronto, id deletado')
+
+@modelo_veiculo.put("/update/{id}")
+async def atualizar_modelo(id: int, dados: ModeloVeiculoSchema,
+                            db: Session = Depends(get_db)):
+    modelo = db.query(ModeloVeiculoModel).filter(ModeloVeiculoModel.
+                                         id_modelo_veiculo == id).first()
+
+    if not modelo:
+        raise HTTPException(
+            status_code = status.HTTP_404_NOT_FOUND, 
+            detail = f"MModelo de veículo com ID {id} não encontrado"
             )
 
-    db.query(ModeloVeiculoModel).filter(ModeloVeiculoModel.id_modelo_veiculo == id).update(dados.model_dump(exclude_unset=True))
+    for campo, valor in dados.model_dump().items():
+        setattr(modelo, campo, valor)
+    
     db.commit()
-    return (dados)
+    db.refresh(modelo)
 
+    return modelo

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.model.classe_veiculo import PagamentoModel
-from app.schema.avaliacao import PagamentoSchema
+from app.model.pagamento import PagamentoModel
+from app.schema.pagamento import PagamentoSchema
 
 pagamento = APIRouter()
 
@@ -14,33 +14,40 @@ async def criar_pagamento(dados: PagamentoSchema, db: Session = Depends(get_db))
     db.refresh(novo_pagamento)
     return novo_pagamento
 
-@pagamento.get('/pagamentos')
+@pagamento.get("/pagamentos")
 async def listar_pagamentos(db: Session = Depends(get_db)):
-    return db.query(PagamentoModel).all()
+    pagamentos = db.query(PagamentoModel).all()
+    return pagamentos  
 
-@pagamento.delete('/delete/{id}')
+
+@pagamento.delete("/delete/{id}")
 async def deletar_pagamento(id: int, db: Session = Depends(get_db)):
-   id = db.query(PagamentoModel).filter(PagamentoModel.id_pagamento == id).first()
-   if not id:
-       raise HTTPException(
+    pagamento = db.query(PagamentoModel).filter(PagamentoModel.id_pagamento == id).first()
+
+    if not pagamento:
+        raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND, 
             detail = f"Pagamento com ID {id} não encontrado"
             )
-   
-   db.delete(id)
-   db.commit()
-   return('Pronto, id deletado')
+    
+    db.delete(pagamento)
+    db.commit()
+    return('Pronto, id deletado')
 
 @pagamento.put("/update/{id}")
 async def atualizar_pagamento(id: int, dados: PagamentoSchema, db: Session = Depends(get_db)):
     pagamento = db.query(PagamentoModel).filter(PagamentoModel.id_pagamento == id).first()
+
     if not pagamento:
         raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND, 
             detail = f"Pagamento com ID {id} não encontrado"
             )
 
-    db.query(PagamentoModel).filter(PagamentoModel.id_pagamento == id).update(dados.model_dump(exclude_unset=True))
+    for campo, valor in dados.model_dump().items():
+        setattr(pagamento, campo, valor)
+    
     db.commit()
-    return (dados)
+    db.refresh(pagamento)
 
+    return pagamento

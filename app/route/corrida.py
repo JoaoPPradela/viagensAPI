@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.model.classe_veiculo import CorridaModel
+from app.model.corrida import CorridaModel
 from app.schema.corrida import CorridaSchema
 
 corrida = APIRouter()
@@ -14,33 +14,39 @@ async def criar_corrida(dados: CorridaSchema, db: Session = Depends(get_db)):
     db.refresh(nova_corrida)
     return nova_corrida
 
-@corrida.get('/corridas')
+@corrida.get("/corridas")
 async def listar_corridas(db: Session = Depends(get_db)):
-    return db.query(CorridaModel).all()
+    corridas = db.query(CorridaModel).all()
+    return corridas
 
-@corrida.delete('/delete/{id}')
+@corrida.delete("/delete/{id}")
 async def deletar_corrida(id: int, db: Session = Depends(get_db)):
-   id = db.query(CorridaModel).filter(CorridaModel.id_corrida == id).first()
-   if not id:
-       raise HTTPException(
+    corrida = db.query(CorridaModel).filter(CorridaModel.id_corrida == id).first()
+
+    if not corrida:
+        raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND, 
             detail = f"Corrida com ID {id} não encontrada"
             )
-   
-   db.delete(id)
-   db.commit()
-   return('Pronto, id deletado')
+    
+    db.delete(corrida)
+    db.commit()
+    return('Pronto, id deletado')
 
 @corrida.put("/update/{id}")
 async def atualizar_corrida(id: int, dados: CorridaSchema, db: Session = Depends(get_db)):
     corrida = db.query(CorridaModel).filter(CorridaModel.id_corrida == id).first()
+
     if not corrida:
         raise HTTPException(
             status_code = status.HTTP_404_NOT_FOUND, 
             detail = f"Corrida com ID {id} não encontrada"
             )
 
-    db.query(CorridaModel).filter(CorridaModel.id_corrida == id).update(dados.model_dump(exclude_unset=True))
+    for campo, valor in dados.model_dump().items():
+        setattr(corrida, campo, valor)
+    
     db.commit()
-    return (dados)
+    db.refresh(corrida)
 
+    return corrida
